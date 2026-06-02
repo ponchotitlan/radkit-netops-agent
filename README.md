@@ -11,8 +11,8 @@
 
 <br />
 
-<img src="https://img.shields.io/badge/RADKit-1.9.6-blue?logo=cisco&logoColor=white" alt="RADKit version" />
-<img src="https://img.shields.io/badge/Python-3.12%2B-yellow?logo=python&logoColor=white" alt="Python version" />
+<img src="https://img.shields.io/badge/RADKit-2.0.0b2-blue?logo=cisco&logoColor=white" alt="RADKit version" />
+<img src="https://img.shields.io/badge/Python-3.13-yellow?logo=python&logoColor=white" alt="Python version" />
 <img src="https://img.shields.io/badge/MCP-Protocol-000000?style=flat-square&logo=anthropic&logoColor=white" alt="MCP" />
 <img src="https://img.shields.io/badge/LibreChat-Compatible-16A34A?logo=leaflet&logoColor=white" alt="LibreChat" />
 <img src="https://img.shields.io/badge/Docker-Required-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
@@ -91,17 +91,6 @@ Then edit your `service.config.direct` file with your RADKit connection values:
 }
 ```
 
-The parameter `type` supports four connection types:
-
-| `type` | `method` | Auth mechanism | Notes |
-|---|---|---|---|
-| `direct` | — | username + password (base64) | Connects directly to a local RADKit service (`host`:`rpc_port`) |
-| `cloud` | `api_key` | Encrypted access token file | Token stored in `access_token_path`; passphrase via `prompt` or keyring |
-| `cloud` | `certificate` | Client certificate | Certificate must already be provisioned |
-| `cloud` | `sso` | Single Sign-On (browser) | Browser-based SSO flow |
-
-For this demo, we use `direct`.
-
 > ⚠️ When choosing `direct`, your RADKit service needs to be enabled with RPC and have a RPC port assigned. This can be checked by navigating in your service's Web UI to `Settings > service.connectivity.port_direct_rpc`. Default is **8181**
 
 > ⚠️ The **E2EE password** for your remote user can be found in the user details in the Web UI: `Remote Users > <your user> > E2EE validation token`. **It is NOT encoded in base64** by default. Encode it before adding it to the file.
@@ -109,30 +98,17 @@ For this demo, we use `direct`.
 Once the file details are populated, start the RADKit MCP server with the following command:
 
 ```bash
-uv run --no-sync radkit-llm mcp-server \
-  --port 8082 \
-  --sandbox subprocess \
-  --service-config service.config.direct \
-  --profile radkit-mcp-profile.py \
-  --prompt radkit-mcp-prompt.txt \
-  --auto-approve \
-  --mcp-log-dir logs/
+radkit-llm \
+  --setting llm.mcp_server.service_config_path "service.config.direct" \
+  --setting llm.mcp_server.sandbox "SUBPROCESS" \
+  --setting llm.mcp_server.mcp_log_dir "mcp-logs/" \
+  --setting llm.mcp_server.prompt_override_path "radkit-mcp-prompt.txt" \
+  --setting llm.mcp_server.profile_path "radkit-mcp-profile.py" \
+  --setting llm.mcp_server.auto_approve True \
+  --setting llm.mcp_server.port 8082 \
+  --setting llm.mcp_server.listen_addresses '["0.0.0.0"]' \
+  mcp-server
 ```
-
-The following are the available options and parameters for this command:
-
-| Parameter | Type | Required | Options / Default | Description |
-|---|---|---|---|---|
-| `--port` | integer | No | any port (e.g. `8082`) | TCP port the MCP server listens on |
-| `--sandbox` | choice | **Yes** | `subprocess` \| `bubblewrap` | `subprocess`: simple, cross-platform, no isolation. `bubblewrap`: Linux-only, network- and filesystem-isolated sandbox. |
-| `--service-config` | path | No | — | Path to a JSON service connection config. Omit to allow the MCP client to connect to any service interactively (elicitation flow). |
-| `--auto-approve` | flag | No | off by default | Automatically approve every RADKit interaction. **Required for LibreChat**: its MCP client cannot complete the elicitation flow. |
-| `--profile` | file | No | — | Python script to expand how it processes the data before it interacts with the target RADKit service. |
-| `--prompt` | file | No | — | Text/Markdown file whose content is **appended** to the built-in LLM system prompt. |
-| `--override-prompt` | file | No | — | Text/Markdown file that **replaces** the entire LLM system prompt (overrides `--prompt` and all built-in content). |
-| `--mcp-log-dir` | directory | No | logging disabled | Directory where MCP session logs (`.log.md` files) are written. |
-
-After running this command, your MCP server should be available at `http://localhost:8082/mcp`. To onboard it in LibreChat, go to the [Running the AI Agent](#running-the-ai-agent) section.
 
 
 ### About the `--profile` and `--prompt` MCP server options
